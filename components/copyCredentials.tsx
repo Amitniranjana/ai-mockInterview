@@ -33,7 +33,7 @@ const EmailPasswordCopyBox: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto p-6 rounded-lg shadow-lg">
-      <h2 className="text-xl font-semibold mb-6 text-gray-800">Account Credentials</h2>
+    
 
       {/* Email Field */}
       <div className="mb-4">
