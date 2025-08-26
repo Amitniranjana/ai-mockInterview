@@ -8,7 +8,7 @@ import { auth } from "@/firebase/client";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-
+import EmailPasswordCopyBox from "./copyCredentials";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -98,6 +98,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
   const isSignIn = type === "sign-in";
 
   return (
+    <div>
     <div className="card-border lg:min-w-[566px]">
       <div className="flex flex-col gap-6 card py-14 px-10">
         <div className="flex flex-row gap-2 justify-center">
@@ -155,7 +156,10 @@ const AuthForm = ({ type }: { type: FormType }) => {
         </p>
       </div>
     </div>
+      <EmailPasswordCopyBox />
+    </div>
   );
 };
 
 export default AuthForm;
+
