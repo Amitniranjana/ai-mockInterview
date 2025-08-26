@@ -97,7 +97,7 @@ const EmailPasswordCopyBox: React.FC = () => {
 
       <div className="mt-6 p-3 bg-blue-50 rounded-lg">
         <p className="text-sm text-blue-700">
-          💡 Click the copy buttons to copy the credentials to your clipboard
+          💡 Log-in Credentials - Click the copy buttons to copy the credentials to your clipboard
         </p>
       </div>
     </div>
