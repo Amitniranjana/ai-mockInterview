@@ -155,6 +155,14 @@ End the conversation on a polite and positive note.
   },
 };
 
+export const interviewExtractionSchema = z.object({
+  role: z.string(),
+  type: z.enum(["Technical", "Behavioral", "Mixed"]),
+  level: z.string(),
+  techstack: z.array(z.string()),
+  questions: z.array(z.string()),
+});
+
 export const feedbackSchema = z.object({
   totalScore: z.number(),
   categoryScores: z.tuple([
