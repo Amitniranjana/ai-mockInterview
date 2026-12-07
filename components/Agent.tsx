@@ -96,19 +96,27 @@ const Agent = ({
     const handleGenerateFeedback = async (transcript: SavedMessage[]) => {
       setIsGeneratingFeedback(true);
 
-      const { success, feedbackId: id } = await createFeedback({
-        interviewId: interviewId!,
-        userId: userId!,
-        transcript,
-        feedbackId,
-      });
+      try {
+        const { success, feedbackId: id } = await createFeedback({
+          interviewId: interviewId!,
+          userId: userId!,
+          transcript,
+          feedbackId,
+        });
 
-      if (success && id) {
-        router.push(`/interview/${interviewId}/feedback`);
-      } else {
-        console.log("Error saving feedback");
-        toast.error("Failed to generate feedback. Please try again.");
-        router.push("/");
+        if (success && id) {
+          router.push(`/interview/${interviewId}/feedback`);
+          router.refresh();
+        } else {
+          console.log("Error saving feedback");
+          toast.error("Failed to generate feedback. Please try again.");
+          router.push("/");
+          router.refresh();
+        }
+      } catch (error) {
+        console.error("Error generating feedback:", error);
+        toast.error("Server error while generating feedback.");
+        setIsGeneratingFeedback(false);
       }
     };
 
@@ -117,18 +125,26 @@ const Agent = ({
     ) => {
       setIsGeneratingFeedback(true);
 
-      const { success, interviewId: createdInterviewId } =
-        await createInterviewAndFeedback({
-          userId: userId!,
-          transcript,
-        });
+      try {
+        const { success, interviewId: createdInterviewId } =
+          await createInterviewAndFeedback({
+            userId: userId!,
+            transcript,
+          });
 
-      if (success && createdInterviewId) {
-        router.push(`/interview/${createdInterviewId}/feedback`);
-      } else {
-        console.log("Error saving generated interview or feedback");
-        toast.error("Failed to save interview feedback. Please try again.");
-        router.push("/");
+        if (success && createdInterviewId) {
+          router.push(`/interview/${createdInterviewId}/feedback`);
+          router.refresh();
+        } else {
+          console.log("Error saving generated interview or feedback");
+          toast.error("Failed to save interview feedback. Please try again.");
+          router.push("/");
+          router.refresh();
+        }
+      } catch (error) {
+        console.error("Error saving interview and feedback:", error);
+        toast.error("Server error while saving interview feedback.");
+        setIsGeneratingFeedback(false);
       }
     };
 

@@ -1,6 +1,8 @@
 import Agent from "@/components/Agent";
 import { getCurrentUser } from "@/lib/actions/auth.action";
 
+export const maxDuration = 60;
+
 const Page = async () => {
   const user = await getCurrentUser();
 

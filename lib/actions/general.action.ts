@@ -18,6 +18,58 @@ function formatTranscript(transcript: { role: string; content: string }[]) {
     .join("");
 }
 
+async function generateFeedbackAnalysis(formattedTranscript: string) {
+  const { object } = await generateObject({
+    model: google(GEMINI_MODEL, {
+      structuredOutputs: false,
+    }),
+    schema: feedbackSchema,
+    prompt: `
+        You are an AI interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories. Be thorough and detailed in your analysis. Don't be lenient with the candidate. If there are mistakes or areas for improvement, point them out.
+        Transcript:
+        ${formattedTranscript}
+
+        Please score the candidate from 0 to 100 in the following areas. Do not add categories other than the ones provided:
+        - **Communication Skills**: Clarity, articulation, structured responses.
+        - **Technical Knowledge**: Understanding of key concepts for the role.
+        - **Problem-Solving**: Ability to analyze problems and propose solutions.
+        - **Cultural & Role Fit**: Alignment with company values and job role.
+        - **Confidence & Clarity**: Confidence in responses, engagement, and clarity.
+        `,
+    system:
+      "You are a professional interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories",
+  });
+
+  return object;
+}
+
+async function saveFeedbackRecord(params: {
+  interviewId: string;
+  userId: string;
+  analysis: Awaited<ReturnType<typeof generateFeedbackAnalysis>>;
+  feedbackId?: string;
+}) {
+  const { interviewId, userId, analysis, feedbackId } = params;
+
+  const feedback = {
+    interviewId,
+    userId,
+    totalScore: analysis.totalScore,
+    categoryScores: analysis.categoryScores,
+    strengths: analysis.strengths,
+    areasForImprovement: analysis.areasForImprovement,
+    finalAssessment: analysis.finalAssessment,
+    createdAt: new Date().toISOString(),
+  };
+
+  const feedbackRef = feedbackId
+    ? db.collection("feedback").doc(feedbackId)
+    : db.collection("feedback").doc();
+
+  await feedbackRef.set(feedback);
+  return feedbackRef.id;
+}
+
 export async function createInterviewAndFeedback(params: {
   userId: string;
   transcript: { role: string; content: string }[];
@@ -27,12 +79,13 @@ export async function createInterviewAndFeedback(params: {
   try {
     const formattedTranscript = formatTranscript(transcript);
 
-    const { object } = await generateObject({
-      model: google(GEMINI_MODEL, {
-        structuredOutputs: false,
-      }),
-      schema: interviewExtractionSchema,
-      prompt: `
+    const [{ object }, feedbackAnalysis] = await Promise.all([
+      generateObject({
+        model: google(GEMINI_MODEL, {
+          structuredOutputs: false,
+        }),
+        schema: interviewExtractionSchema,
+        prompt: `
         Analyze this mock interview transcript and extract the interview metadata and questions asked during the session.
         Transcript:
         ${formattedTranscript}
@@ -44,9 +97,11 @@ export async function createInterviewAndFeedback(params: {
         - techstack: List of technologies/frameworks/languages discussed (empty array if none).
         - questions: List of the mock interview questions asked by the assistant (exclude initial greeting/customization questions).
       `,
-      system:
-        "You extract structured mock interview metadata and asked questions from a voice interview transcript.",
-    });
+        system:
+          "You extract structured mock interview metadata and asked questions from a voice interview transcript.",
+      }),
+      generateFeedbackAnalysis(formattedTranscript),
+    ]);
 
     const interview = {
       role: object.role || "Software Developer",
@@ -62,20 +117,16 @@ export async function createInterviewAndFeedback(params: {
 
     const interviewRef = await db.collection("interviews").add(interview);
 
-    const feedbackResult = await createFeedback({
+    const feedbackId = await saveFeedbackRecord({
       interviewId: interviewRef.id,
       userId,
-      transcript,
+      analysis: feedbackAnalysis,
     });
-
-    if (!feedbackResult.success) {
-      return { success: false, interviewId: interviewRef.id };
-    }
 
     return {
       success: true,
       interviewId: interviewRef.id,
-      feedbackId: feedbackResult.feedbackId,
+      feedbackId,
     };
   } catch (error) {
     console.error("Error creating interview and feedback:", error);
@@ -88,50 +139,15 @@ export async function createFeedback(params: CreateFeedbackParams) {
 
   try {
     const formattedTranscript = formatTranscript(transcript);
-
-    const { object } = await generateObject({
-      model: google(GEMINI_MODEL, {
-        structuredOutputs: false,
-      }),
-      schema: feedbackSchema,
-      prompt: `
-        You are an AI interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories. Be thorough and detailed in your analysis. Don't be lenient with the candidate. If there are mistakes or areas for improvement, point them out.
-        Transcript:
-        ${formattedTranscript}
-
-        Please score the candidate from 0 to 100 in the following areas. Do not add categories other than the ones provided:
-        - **Communication Skills**: Clarity, articulation, structured responses.
-        - **Technical Knowledge**: Understanding of key concepts for the role.
-        - **Problem-Solving**: Ability to analyze problems and propose solutions.
-        - **Cultural & Role Fit**: Alignment with company values and job role.
-        - **Confidence & Clarity**: Confidence in responses, engagement, and clarity.
-        `,
-      system:
-        "You are a professional interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories",
+    const analysis = await generateFeedbackAnalysis(formattedTranscript);
+    const savedFeedbackId = await saveFeedbackRecord({
+      interviewId,
+      userId,
+      analysis,
+      feedbackId,
     });
 
-    const feedback = {
-      interviewId: interviewId,
-      userId: userId,
-      totalScore: object.totalScore,
-      categoryScores: object.categoryScores,
-      strengths: object.strengths,
-      areasForImprovement: object.areasForImprovement,
-      finalAssessment: object.finalAssessment,
-      createdAt: new Date().toISOString(),
-    };
-
-    let feedbackRef;
-
-    if (feedbackId) {
-      feedbackRef = db.collection("feedback").doc(feedbackId);
-    } else {
-      feedbackRef = db.collection("feedback").doc();
-    }
-
-    await feedbackRef.set(feedback);
-
-    return { success: true, feedbackId: feedbackRef.id };
+    return { success: true, feedbackId: savedFeedbackId };
   } catch (error) {
     console.error("Error saving feedback:", error);
     return { success: false };
