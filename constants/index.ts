@@ -102,9 +102,8 @@ export const mappings = {
 
 export const interviewSpeakingSettings: Pick<
   AssistantOverrides,
-  "silenceTimeoutSeconds" | "startSpeakingPlan"
+  "startSpeakingPlan"
 > = {
-  silenceTimeoutSeconds: 60,
   startSpeakingPlan: {
     waitSeconds: 2.0,
     transcriptionEndpointingPlan: {
