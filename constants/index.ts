@@ -1,4 +1,7 @@
-import { CreateAssistantDTO } from "@vapi-ai/web/dist/api";
+import {
+  AssistantOverrides,
+  CreateAssistantDTO,
+} from "@vapi-ai/web/dist/api";
 import { z } from "zod";
 
 export const mappings = {
@@ -97,8 +100,24 @@ export const mappings = {
   "aws amplify": "amplify",
 };
 
+export const interviewSpeakingSettings: Pick<
+  AssistantOverrides,
+  "silenceTimeoutSeconds" | "startSpeakingPlan"
+> = {
+  silenceTimeoutSeconds: 60,
+  startSpeakingPlan: {
+    waitSeconds: 2.0,
+    transcriptionEndpointingPlan: {
+      onPunctuationSeconds: 1.0,
+      onNoPunctuationSeconds: 2.8,
+      onNumberSeconds: 1.5,
+    },
+  },
+};
+
 export const interviewer: CreateAssistantDTO = {
   name: "Interviewer",
+  ...interviewSpeakingSettings,
   firstMessage:
     "Hello! Thank you for taking the time to speak with me today. I'm excited to learn more about you and your experience.",
   transcriber: {

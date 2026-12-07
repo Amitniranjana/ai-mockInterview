@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { vapi } from "@/lib/vapi.sdk";
-import { interviewer } from "@/constants";
+import { interviewer, interviewSpeakingSettings } from "@/constants";
 import {
   createFeedback,
   createInterviewAndFeedback,
@@ -176,6 +176,7 @@ const Agent = ({
           process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!;
 
         await vapi.start(assistantId, {
+          ...interviewSpeakingSettings,
           variableValues: {
             username: userName,
             userid: userId,
